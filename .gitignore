@@ -1,0 +1,4 @@
+data/
+results/test_scores.npz
+__pycache__/
+.pytest_cache/
