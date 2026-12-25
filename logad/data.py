@@ -37,11 +37,18 @@ def build_cache():
     names = z.namelist()
     traces = next(n for n in names if n.endswith("Event_traces.csv"))
     labels = next(n for n in names if n.endswith("anomaly_label.csv"))
-    tr = pd.read_csv(z.open(traces))
+    tr = pd.read_csv(z.open(traces), usecols=["BlockId", "Features"])
     lab = pd.read_csv(z.open(labels)).set_index("BlockId")["Label"]
-    seqs = tr["Features"].str.findall(r"E(\d+)")                        # "[E5,E22,...]" -> ['5','22',...]
-    lengths = seqs.str.len().to_numpy()
-    flat = np.fromiter((int(e) for s in seqs for e in s), dtype=np.uint8, count=int(lengths.sum()))
+    # "[E5,E22,...]" -> bytes 5, 22, ... streamed into one compact array (a list of 11 M
+    # Python strings needs several GB, which is more than a 8 GB laptop can spare)
+    from array import array
+    flat, lengths, ev = array("B"), np.zeros(len(tr), np.int32), re.compile(r"E(\d+)")
+    for i, f in enumerate(tr["Features"].to_numpy()):
+        codes = [int(e) for e in ev.findall(f)]
+        flat.extend(codes)
+        lengths[i] = len(codes)
+    tr = tr.drop(columns="Features")
+    flat = np.frombuffer(flat, dtype=np.uint8)
     # first timestamp of each block: scan the raw log once (lines start "YYMMDD HHMMSS ...")
     first = {}
     logname = next(n for n in names if n.endswith("HDFS.log"))
