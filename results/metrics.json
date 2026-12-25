@@ -1,0 +1,163 @@
+{
+  "blocks": 575061,
+  "anomalous": 16838,
+  "anomaly_rate": 0.0293,
+  "events_seen": 29,
+  "log_hours": 38.5,
+  "chrono": {
+    "train_anomaly_rate": 0.033,
+    "test_anomaly_rate": 0.0146,
+    "train_hours": 35.1,
+    "test_hours": 3.4,
+    "results": {
+      "rare events": {
+        "roc_auc": 0.7236,
+        "pr_auc": 0.6721,
+        "best_f1_oracle": 0.719,
+        "unlabelled_top3pct": {
+          "alerts": 1527,
+          "precision": 0.68,
+          "recall": 0.619
+        },
+        "budget_50_per_hour": {
+          "alerts": 328,
+          "precision": 1.0,
+          "recall": 0.195
+        },
+        "threshold_from_labelled_sample": {
+          "alerts": 1527,
+          "precision": 0.68,
+          "recall": 0.619
+        }
+      },
+      "PCA": {
+        "roc_auc": 0.8121,
+        "pr_auc": 0.7057,
+        "best_f1_oracle": 0.752,
+        "unlabelled_top3pct": {
+          "alerts": 3990,
+          "precision": 0.33,
+          "recall": 0.784
+        },
+        "budget_50_per_hour": {
+          "alerts": 189,
+          "precision": 0.989,
+          "recall": 0.111
+        },
+        "threshold_from_labelled_sample": {
+          "alerts": 69935,
+          "precision": 0.021,
+          "recall": 0.857
+        }
+      },
+      "isolation forest": {
+        "roc_auc": 0.9943,
+        "pr_auc": 0.6533,
+        "best_f1_oracle": 0.816,
+        "unlabelled_top3pct": {
+          "alerts": 1926,
+          "precision": 0.737,
+          "recall": 0.846
+        },
+        "budget_50_per_hour": {
+          "alerts": 70,
+          "precision": 0.671,
+          "recall": 0.028
+        },
+        "threshold_from_labelled_sample": {
+          "alerts": 4184,
+          "precision": 0.36,
+          "recall": 0.898
+        }
+      },
+      "autoencoder": {
+        "roc_auc": 0.9829,
+        "pr_auc": 0.4842,
+        "best_f1_oracle": 0.556,
+        "unlabelled_top3pct": {
+          "alerts": 926,
+          "precision": 0.45,
+          "recall": 0.248
+        },
+        "budget_50_per_hour": {
+          "alerts": 426,
+          "precision": 0.808,
+          "recall": 0.205
+        },
+        "threshold_from_labelled_sample": {
+          "alerts": 3788,
+          "precision": 0.293,
+          "recall": 0.661
+        }
+      },
+      "DeepLog (LSTM, normal blocks only)": {
+        "roc_auc": 0.8585,
+        "pr_auc": 0.4842,
+        "best_f1_oracle": 0.663,
+        "unlabelled_top3pct": {
+          "alerts": 429,
+          "precision": 0.613,
+          "recall": 0.157
+        },
+        "budget_50_per_hour": {
+          "alerts": 31,
+          "precision": 0.839,
+          "recall": 0.015
+        },
+        "threshold_from_labelled_sample": {
+          "alerts": 429,
+          "precision": 0.613,
+          "recall": 0.157
+        }
+      },
+      "random forest (supervised)": {
+        "roc_auc": 1.0,
+        "pr_auc": 1.0,
+        "best_f1_oracle": 1.0,
+        "unlabelled_top3pct": {
+          "alerts": 1343,
+          "precision": 1.0,
+          "recall": 0.8
+        },
+        "budget_50_per_hour": {
+          "alerts": 66,
+          "precision": 1.0,
+          "recall": 0.039
+        },
+        "threshold_from_labelled_sample": {
+          "alerts": 1572,
+          "precision": 1.0,
+          "recall": 0.936
+        }
+      }
+    }
+  },
+  "random_split": {
+    "rare events": {
+      "roc_auc": 0.8277,
+      "pr_auc": 0.7667,
+      "best_f1_oracle": 0.849
+    },
+    "PCA": {
+      "roc_auc": 0.7094,
+      "pr_auc": 0.4741,
+      "best_f1_oracle": 0.556
+    },
+    "isolation forest": {
+      "roc_auc": 0.9923,
+      "pr_auc": 0.7757,
+      "best_f1_oracle": 0.818
+    },
+    "autoencoder": {
+      "roc_auc": 0.971,
+      "pr_auc": 0.6825,
+      "best_f1_oracle": 0.679
+    },
+    "random forest (supervised)": {
+      "roc_auc": 1.0,
+      "pr_auc": 0.9996,
+      "best_f1_oracle": 0.998
+    }
+  },
+  "minutes": 4.9
+}
