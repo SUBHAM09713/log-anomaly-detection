@@ -28,6 +28,11 @@ def download():
     return z
 
 
+def to_unix_seconds(ts: pd.Series) -> np.ndarray:
+    """Datetimes -> int64 Unix seconds, whatever unit pandas stores them in (pandas 3 may use us, not ns)."""
+    return ((ts - pd.Timestamp(0)) // pd.Timedelta(seconds=1)).to_numpy(dtype=np.int64)
+
+
 def build_cache():
     """→ data/hdfs_blocks.npz: per block its event sequence (flattened + offsets), label, first time."""
     out = DATA / "hdfs_blocks.npz"
@@ -62,7 +67,7 @@ def build_cache():
                         format="%y%m%d %H%M%S", errors="coerce")
     y = (tr["BlockId"].map(lab) == "Anomaly").to_numpy().astype(np.int8)
     np.savez_compressed(out, flat=flat, lengths=lengths.astype(np.int32), y=y,
-                        t=ts.astype("int64").to_numpy() // 10**9, block=tr["BlockId"].to_numpy().astype(str))
+                        t=to_unix_seconds(ts), block=tr["BlockId"].to_numpy().astype(str))
     return out
 
 

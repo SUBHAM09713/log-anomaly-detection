@@ -84,6 +84,9 @@ def windows(seqs, w=10, with_owner=False):
     from numpy.lib.stride_tricks import sliding_window_view
     xs, ys, own = [], [], []
     for b, s in enumerate(seqs):
+        # pad the start with w copies of 0 (no event has id 0) so every event in the block gets predicted,
+        # including those of short blocks: failed blocks are often short
+        s = np.concatenate([np.zeros(w, np.uint8), s.astype(np.uint8)])
         if len(s) > w:
             v = sliding_window_view(s, w + 1)
             xs.append(v[:, :w]); ys.append(v[:, w]); own.append(np.full(len(v), b, np.int32))
@@ -111,7 +114,7 @@ def deeplog(train_normal_seqs, test_seqs, w=10, k=9, epochs=3, max_train=200_000
             nn.functional.cross_entropy(net(X[idx].to(device)), Y[idx].to(device)).backward()
             opt.step()
     net.eval()
-    # score every test block (sequences shorter than w+1 have nothing to predict: score 0)
+    # score every test block: number of its events the model didn't have in its top k
     scores = np.zeros(len(test_seqs), np.float32)
     Xt, Yt, owner = windows(test_seqs, w, with_owner=True)       # stays uint8 until each batch
     if not len(Xt):

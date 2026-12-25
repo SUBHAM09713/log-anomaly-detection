@@ -67,3 +67,18 @@ def test_threshold_helpers():
     assert f1 == 1.0 and 0.3 <= thr <= 0.8
     r = at_threshold(y, s, 0.5)
     assert r == {"alerts": 2, "precision": 1.0, "recall": 1.0}
+
+
+def test_unix_seconds_any_unit():
+    import pandas as pd
+    from logad.data import to_unix_seconds
+    ts = pd.to_datetime(pd.Series(["081109 203615", "081110 203615"]), format="%y%m%d %H%M%S")
+    for unit in ("ns", "us", "s"):
+        t = to_unix_seconds(ts.astype(f"datetime64[{unit}]"))
+        assert t[1] - t[0] == 86400
+
+
+def test_short_blocks_get_scored():
+    from logad.models import windows
+    X, Y, own = windows([np.array([3, 4], np.uint8)], w=10, with_owner=True)
+    assert len(Y) == 2 and list(Y) == [3, 4] and X[0].sum() == 0
