@@ -68,8 +68,9 @@ def build_cache():
 
 def load():
     z = np.load(build_cache(), allow_pickle=False)
-    offsets = np.concatenate([[0], np.cumsum(z["lengths"])])
-    seqs = [z["flat"][offsets[i]:offsets[i + 1]] for i in range(len(z["lengths"]))]
+    flat, lengths = z["flat"], z["lengths"]          # read once: z["flat"] decompresses a fresh copy on every access
+    offsets = np.concatenate([[0], np.cumsum(lengths)])
+    seqs = [flat[offsets[i]:offsets[i + 1]] for i in range(len(lengths))]
     return seqs, z["y"], z["t"]
 
 

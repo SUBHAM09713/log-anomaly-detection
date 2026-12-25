@@ -79,14 +79,19 @@ class NextEvent(nn.Module):
         return self.out(h[:, -1])
 
 
-def windows(seqs, w=10):
-    xs, ys = [], []
-    for s in seqs:
-        s = s.astype(np.int64)
-        for i in range(len(s) - w):
-            xs.append(s[i:i + w])
-            ys.append(s[i + w])
-    return np.array(xs), np.array(ys)
+def windows(seqs, w=10, with_owner=False):
+    """All (w events -> next event) pairs, built per block with a strided view (uint8, no Python lists)."""
+    from numpy.lib.stride_tricks import sliding_window_view
+    xs, ys, own = [], [], []
+    for b, s in enumerate(seqs):
+        if len(s) > w:
+            v = sliding_window_view(s, w + 1)
+            xs.append(v[:, :w]); ys.append(v[:, w]); own.append(np.full(len(v), b, np.int32))
+    if not xs:
+        e = np.zeros((0, w), np.uint8)
+        return (e, np.zeros(0, np.uint8), np.zeros(0, np.int32)) if with_owner else (e, np.zeros(0, np.uint8))
+    X, Y = np.concatenate(xs), np.concatenate(ys)
+    return (X, Y, np.concatenate(own)) if with_owner else (X, Y)
 
 
 def deeplog(train_normal_seqs, test_seqs, w=10, k=9, epochs=3, max_train=200_000, seed=0, device="cpu"):
@@ -96,7 +101,7 @@ def deeplog(train_normal_seqs, test_seqs, w=10, k=9, epochs=3, max_train=200_000
     if len(X) > max_train:
         sel = np.random.default_rng(seed).choice(len(X), max_train, replace=False)
         X, Y = X[sel], Y[sel]
-    X, Y = torch.tensor(X), torch.tensor(Y)
+    X, Y = torch.tensor(X, dtype=torch.long), torch.tensor(Y, dtype=torch.long)
     net = NextEvent().to(device)
     opt = torch.optim.Adam(net.parameters(), 2e-3)
     g = torch.Generator().manual_seed(seed)
@@ -108,20 +113,16 @@ def deeplog(train_normal_seqs, test_seqs, w=10, k=9, epochs=3, max_train=200_000
     net.eval()
     # score every test block (sequences shorter than w+1 have nothing to predict: score 0)
     scores = np.zeros(len(test_seqs), np.float32)
-    Xt, Yt = [], []
-    owner = []
-    for b, s in enumerate(test_seqs):
-        s = s.astype(np.int64)
-        for i in range(len(s) - w):
-            Xt.append(s[i:i + w]); Yt.append(s[i + w]); owner.append(b)
-    if not Xt:
+    Xt, Yt, owner = windows(test_seqs, w, with_owner=True)       # stays uint8 until each batch
+    if not len(Xt):
         return scores
-    Xt, Yt, owner = torch.tensor(np.array(Xt)), torch.tensor(np.array(Yt)), np.array(owner)
     miss = np.zeros(len(Xt), np.float32)
     with torch.no_grad():
-        for idx in torch.arange(len(Xt)).split(8192):
-            top = net(Xt[idx].to(device)).topk(k, 1).indices.cpu()
-            miss[idx.numpy()] = (top != Yt[idx, None]).all(1).numpy()
+        for s0 in range(0, len(Xt), 8192):
+            xb = torch.tensor(Xt[s0:s0 + 8192], dtype=torch.long, device=device)
+            yb = torch.tensor(Yt[s0:s0 + 8192], dtype=torch.long)
+            top = net(xb).topk(k, 1).indices.cpu()
+            miss[s0:s0 + 8192] = (top != yb[:, None]).all(1).numpy()
     np.add.at(scores, owner, miss)
     return scores
 

@@ -71,7 +71,8 @@ def run_all(seqs, X, y, t, tr, te, deeplog=True):
         scores[name] = s_te
     if deeplog:
         normal_tr = [seqs[i] for i in tr if y[i] == 0]
-        dl = lambda S: M.deeplog(normal_tr, S, epochs=1 if SMOKE else 3)
+        dev = "cuda" if __import__("torch").cuda.is_available() else "cpu"
+        dl = lambda S: M.deeplog(normal_tr, S, epochs=1 if SMOKE else 3, device=dev)
         s_te = dl([seqs[i] for i in te])
         s_tr = dl([seqs[i] for i in tr])
         res["DeepLog (LSTM, normal blocks only)"] = evaluate("DeepLog", y[te], s_te, s_tr, y[tr], val_idx, hours_te, hours_tr, budget)
